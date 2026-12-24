@@ -15,14 +15,40 @@ Built for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 ## Status
 
-In development, 25 to 29 December 2026. The app is not runnable yet. Setup steps will be added here with the first
-working version.
+In development, 25 to 29 December 2026. **Working now:** the live call for one exercise at a time (squat, dumbbell curl or
+seated row), with help when something feels wrong, voice logging, corrections, set and rest timers.
+**Not built yet:** recording the trainer, animated lessons, saving workouts.
+
+## Run it
+
+You need Node.js 20.19 or later and a [Sarvam API key](https://indus.sarvam.ai/key-management).
+
+```bash
+npm install
+cp .env.example .env.local   # then add your key
+npm run dev
+```
+
+Open http://localhost:5173, press **Start call** and allow the microphone. Earphones work best. A phone needs an HTTPS
+address, because browsers block the microphone on plain HTTP.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Checks the workout and safety rules, without using credits |
+| `npm run eval` | Sends sample phrases to Sarvam 105B and checks how they are understood |
+| `npm run check:calls` | Makes four spoken calls in Chromium against a running server |
+| `npm run build` and `npm start` | Runs the built app at http://localhost:3001 |
+
+## Safety
+
+Sakha cannot see the member and does not diagnose injuries. Rules in code look for warning signs before the AI replies,
+and technique advice comes only from [a fixed guide](shared/guides.ts). A trainer has not reviewed that guide yet.
 
 See **[the roadmap](docs/ROADMAP.md)** for the features, tech stack and daily plan.
 
 ## Sarvam AI products
 
-| Product | Planned use |
+| Product | Use |
 |---|---|
 | Saaras v4 Realtime | Live captions of the trainer and member, in mixed languages |
 | Sarvam 105B | Turns the trainer's advice into a plan, and understands the member during the workout |

@@ -161,7 +161,7 @@ long-running Node server.
 | Part | Choice | Why |
 |---|---|---|
 | App | **React, Vite, TypeScript** | Fast, interactive screens that open from a link |
-| Styling and motion | **Tailwind CSS**, **Motion**, SVG | Voice orb, lesson slides and exercise figures |
+| Styling and motion | **CSS** and **SVG** | Voice orb, lesson slides and exercise figures |
 | Server | **Node.js, Fastify, WebSocket** | Carries live audio and keeps the Sarvam key private |
 | Database | **PostgreSQL** with **Drizzle ORM** | Typed queries and migrations kept in git |
 | Validation | **Zod** | Checks every plan and action from the model |
