@@ -1,0 +1,77 @@
+/* Competition plates are coloured by weight. The screen borrows those colours so the phase is clear from a distance:
+   blue = talking, yellow = lifting, green = resting, red = stop. */
+:root {
+  --blue: #1746b8; --yellow: #f7c60a; --green: #0b7a4b; --red: #bf1d26; --ink: #10182b; --chalk: #f3f6fb;
+  font-family: "Anek Latin Variable", "Anek Telugu Variable", "Anek Devanagari Variable", sans-serif;
+  font-size: 18px; line-height: 1.45; color: var(--ink); background: var(--chalk);
+}
+*, *::before { box-sizing: border-box; margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+main { min-height: 100dvh; width: 100%; max-width: 480px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.primary { display: block; width: 100%; padding: 17px; border-radius: 14px; font-size: 1.2rem; font-weight: 700; text-align: center; text-decoration: none; }
+.notice { padding: 12px 14px; border-radius: 8px; background: #fff; color: var(--ink); border-left: 6px solid var(--red); font-size: .95rem; }
+
+.home { gap: 26px; }
+.home h1 { font-size: 3.4rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--blue); }
+.home header p { font-size: 1.25rem; margin-top: 10px; max-width: 22ch; line-height: 1.3; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
+fieldset input { position: absolute; opacity: 0; }
+fieldset label { cursor: pointer; position: relative; }
+.langs { display: flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+.langs label { flex: 1; }
+.langs label + label { border-left: 2px solid var(--ink); }
+.langs span { display: block; padding: 11px 4px; text-align: center; font-weight: 600; }
+.langs input:checked + span { background: var(--ink); color: #fff; }
+.exercises label { display: block; border-bottom: 1px solid #c4ccdb; }
+.exercises span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 0 13px 38px; position: relative; }
+.exercises b { font-size: 1.2rem; font-weight: 650; }
+.exercises small { font-size: .85rem; color: #4c5870; text-align: right; }
+.exercises span::before { content: ""; position: absolute; left: 0; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; border: 2px solid var(--ink); }
+.exercises input:checked + span::before { border: 8px solid var(--blue); }
+fieldset input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: -3px; }
+.home .primary { background: var(--blue); color: #fff; margin-top: auto; }
+.fine { font-size: .82rem; color: #4c5870; }
+table { width: 100%; border-collapse: collapse; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 11px 0; border-bottom: 1px solid #c4ccdb; }
+th { font-size: .9rem; font-weight: 600; }
+
+body:has(.call.talk) { background: var(--blue); } body:has(.call.set) { background: var(--yellow); }
+body:has(.call.rest) { background: var(--green); } body:has(.call.stopped) { background: var(--red); }
+body { transition: background-color .35s; }
+.call { --fg: #fff; --bg: var(--blue); color: var(--fg); gap: 16px; }
+.call.set { --fg: var(--ink); --bg: var(--yellow); } .call.rest { --bg: var(--green); } .call.stopped { --bg: var(--red); }
+.call header { display: flex; justify-content: space-between; align-items: baseline; }
+.call h1 { font-size: 1.35rem; font-weight: 700; }
+.plate { position: relative; width: min(74vw, 290px, 38dvh); aspect-ratio: 1; margin: 0 auto; display: grid; place-items: center; }
+.plate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; --level: 0; }
+.halo { fill: var(--fg); opacity: .16; transform-origin: center; transform: scale(calc(1 + var(--level) * .28)); }
+.disc { fill: var(--fg); }
+.rim { fill: none; stroke: var(--bg); stroke-width: 9; }
+.groove { fill: none; stroke: var(--bg); stroke-width: 2; opacity: .35; }
+.slots { fill: none; stroke: var(--bg); stroke-width: 13; stroke-linecap: round; transform-origin: center; }
+.set .slots, .rest .slots { opacity: .18; }
+.hub { fill: var(--bg); } .hole { fill: var(--fg); }
+.thinking .slots { animation: turn 1.4s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.plate strong { position: relative; color: var(--bg); font-size: clamp(3rem, 17vw, 4.3rem); line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.call.set .plate strong { color: var(--yellow); }
+.status { position: absolute; bottom: -10px; font-weight: 600; font-size: .95rem; }
+.caption { flex: 1; min-height: 104px; padding-top: 12px; text-align: center; display: grid; align-content: center; gap: 8px; }
+.caption p { font-size: 1.32rem; line-height: 1.38; font-weight: 550; text-wrap: balance; }
+.caption .you { opacity: .85; font-weight: 400; }
+.step { border-top: 1px solid color-mix(in srgb, var(--fg) 40%, transparent); padding-top: 12px; }
+.step h2 { font-size: 1rem; font-weight: 700; } .step p { font-size: 1rem; }
+.log, .type { display: flex; gap: 10px; align-items: end; }
+.log label { flex: 1; font-size: .9rem; font-weight: 600; min-width: 0; }
+.log input, .type input { width: 100%; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: #fff; color: var(--ink); font-size: 1.15rem; font-weight: 600; }
+.log button, .type button { padding: 11px 20px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 700; }
+.logged { display: flex; justify-content: space-between; width: 100%; padding: 8px 0; font-weight: 600; text-align: left; }
+footer { display: grid; gap: 8px; }
+.call .primary { background: var(--fg); color: var(--bg); } .call.set .primary { color: #fff; }
+.plain { padding: 12px 18px; font-weight: 650; border-radius: 10px; }
+.controls { display: flex; justify-content: center; gap: 20px; }
+.plain[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+@media (prefers-reduced-motion: reduce) { .thinking .slots { animation: none; opacity: .5; } .halo { transform: none; } body { transition: none; } }
