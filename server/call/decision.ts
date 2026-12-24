@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GUIDES } from "../../shared/guides.ts";
 import type { ExerciseId } from "../../shared/protocol.ts";
 
-export const ACTIONS = ["log_set", "correct_set", "feeling", "feels_good", "question", "repeat", "wants_to_start", "wants_to_end", "chat", "unclear"] as const;
+export const ACTIONS = ["log_set", "correct_set", "feeling", "feels_good", "question", "repeat", "wants_to_start", "wants_to_end", "chat", "not_for_sakha", "unclear"] as const;
 export const SENSATIONS = ["none", "tired_or_burning", "sharp_or_joint", "pain_kind_not_said"] as const;
 
 /** What the model may decide. It classifies; the workout code acts and chooses the words. */

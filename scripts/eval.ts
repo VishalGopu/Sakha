@@ -41,6 +41,12 @@ const cases: [Stage, string, Partial<Decision>][] = [
   ["fresh", "మళ్ళీ చెప్పు", { action: "repeat" }],
   ["fresh", "okay I'm ready", { action: "wants_to_start" }],
   ["fresh", "hello, how are you", { action: "chat" }],
+  ["fresh", "thank you", { action: "chat" }],
+  ["fresh", "రేపు సినిమాకి వెళ్దామా అని అడిగాడు", { action: "not_for_sakha" }],
+  ["after_set", "హలో మామా, ఎక్కడున్నావ్, బయల్దేరావా?", { action: "not_for_sakha" }],
+  ["saved", "bro did you finish the assignment", { action: "not_for_sakha" }],
+  ["kind", "अरे भाई, चाय पीने चलें क्या", { action: "not_for_sakha" }],
+  ["fresh", "she sent me the photos yesterday", { action: "not_for_sakha" }],
 ];
 function at(stage: Stage) {
   const w = new Workout("en-IN", "squat");

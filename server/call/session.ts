@@ -5,6 +5,7 @@ import type { ServerMessage } from "../../shared/protocol.ts";
 import { Listener } from "../sarvam/listen.ts";
 import { speak } from "../sarvam/speak.ts";
 import { decide, type Turn } from "../sarvam/think.ts";
+import { isAboutWorkout, isEcho, isFiller, Loudness, whileBusy } from "./disturbance.ts";
 import { say } from "./phrases.ts";
 import { Workout } from "./workout.ts";
 
@@ -30,6 +31,14 @@ export class CallSession {
   private turn = new AbortController();
   private speakingUntil = 0;
   private reconnects = 0;
+  private loudness = new Loudness();
+  private said = "";
+  /** The words being answered right now, until the reply is ready. */
+  private answering: string | null = null;
+  /** Short or quiet words heard while Sakha was busy. Answered once Sakha finishes. */
+  private held = "";
+  private heldTimer: NodeJS.Timeout | undefined;
+  private strongPartials = 0;
   private over = false;
   private limit = setTimeout(() => this.finish("This call reached its 30 minute limit. Start a new one to continue."), MAX_CALL_MS);
 
@@ -64,7 +73,7 @@ export class CallSession {
     const w = this.workout;
     if (!w) return;
     switch (m.type) {
-      case "start_set": this.interrupt(); this.reply(w.startSet()); break;
+      case "start_set": this.interrupt(); this.dropHeld(); this.reply(w.startSet()); break;
       case "set_done": this.reply(w.setDone()); break;
       case "need_help": this.reply(w.needHelp()); break;
       case "log": this.reply(w.logByHand(m.reps, m.weightKg)); break;
@@ -80,11 +89,12 @@ export class CallSession {
     this.listener = new Listener(terms, {
       partial: (text) => {
         if (this.workout?.state.phase === "set") return;
-        this.send({ type: "partial", text });
-        // Two words or more means the member is really talking, not a cough or a dropped plate.
-        if (this.speaking && text.split(/\s+/).length >= 2) this.interrupt();
+        if (!this.busy) { if (!isFiller(text)) this.send({ type: "partial", text }); return; }
+        // Captions can flicker on noise, so Sakha only stops when two in a row look like real speech.
+        this.strongPartials = this.judge(text) === "interrupt" ? this.strongPartials + 1 : 0;
+        if (this.strongPartials >= 2 && this.speaking) { this.interrupt(); this.send({ type: "partial", text }); }
       },
-      final: (text) => { this.reconnects = 0; void this.understand(text); },
+      final: (text) => { this.reconnects = 0; this.heard(text); },
       lost: (reason) => {
         if (this.over) return;
         console.warn(`listener lost: ${reason}`);
@@ -100,10 +110,50 @@ export class CallSession {
   private hear(pcm: Buffer) {
     // Nothing is listened to during a set, even if the browser keeps sending.
     if (!this.workout || this.workout.state.phase === "set" || pcm.length > 16_000) return;
+    this.loudness.hear(pcm);
     this.listener?.send(pcm);
   }
 
   private get speaking() { return Date.now() < this.speakingUntil; }
+  private get busy() { return this.speaking || this.answering !== null; }
+  private judge(text: string) {
+    return whileBusy(text, { said: this.said, asked: this.workout!.asked !== "none", close: this.loudness.close });
+  }
+
+  /** Decides whether a finished turn deserves an answer, and whether it may stop Sakha. */
+  private heard(text: string) {
+    if (!this.workout || this.over || this.workout.state.phase === "set") return;
+    this.strongPartials = 0;
+    const { close } = this.loudness;
+    const verdict = this.busy ? this.judge(text)
+      : isFiller(text) || (Date.now() < this.speakingUntil + 2500 && isEcho(text, this.said)) ? "ignore" : "interrupt";
+    this.loudness.endTurn(verdict === "interrupt" && close && text.split(/\s+/).length >= 3);
+    if (verdict === "interrupt") {
+      // Keep what came just before, so "20 kilos" ... "and 10 reps" is answered as one.
+      const all = [this.answering, this.held, text].filter(Boolean).join(" ");
+      this.dropHeld();
+      void this.understand(all, !close || !isAboutWorkout(all), !close);
+      return;
+    }
+    this.send({ type: "partial", text: "" });
+    if (verdict === "hush") { this.dropHeld(); this.answering = null; this.interrupt(); }
+    if (verdict === "check" && this.answering === null) { void this.understand(text, true, true); return; }
+    if (verdict === "hold" || verdict === "check") { this.held = `${this.held} ${text}`.trim().slice(-300); this.answerHeldLater(); }
+  }
+  private answerHeldLater() {
+    clearTimeout(this.heldTimer);
+    this.heldTimer = setTimeout(() => {
+      if (this.busy) { this.answerHeldLater(); return; }
+      const text = this.held;
+      this.held = "";
+      if (text) void this.understand(text, true, true);
+    }, 150);
+  }
+  private dropHeld() {
+    clearTimeout(this.heldTimer);
+    this.held = "";
+  }
+
   private interrupt() {
     this.turn.abort();
     this.turn = new AbortController();
@@ -111,29 +161,40 @@ export class CallSession {
     this.send({ type: "stop_audio" });
   }
 
-  private async understand(text: string) {
+  /**
+   * doubtful: it may not have been meant for Sakha. Nothing on screen or in the voice changes
+   * until the model says it was, so talk nearby cannot disturb the call.
+   * unlikely: also skip the "say it once more" and small talk replies.
+   */
+  private async understand(text: string, doubtful = false, unlikely = false) {
     const w = this.workout;
     if (!w || this.over || w.state.phase === "set") return;
-    this.interrupt();
-    const { signal } = this.turn;
-    this.send({ type: "heard", text });
-
     const warning = w.checkWarning(text);
+    if (!doubtful || warning) { this.interrupt(); this.send({ type: "heard", text }); }
     if (warning) { this.remember(text, warning); this.reply(warning); return; }
 
-    this.send({ type: "thinking" });
+    const { signal } = this.turn;
+    if (!doubtful) { this.answering = text; this.send({ type: "thinking" }); }
     let answer: string;
     try {
       const decision = await decide(w, this.history, text, signal);
-      if (signal.aborted) return;
+      if (signal.aborted || (w.state.phase as string) === "set") return;
+      const { action } = decision;
+      if (action === "not_for_sakha" || (unlikely && (action === "unclear" || action === "chat"))) { this.stayQuiet(); return; }
+      if (doubtful) this.send({ type: "heard", text });
       answer = w.apply(decision);
     } catch (e) {
       if (signal.aborted) return;
       console.warn(`think: ${(e as Error).message}`);
+      if (unlikely) return;
       answer = say(w.lang, "not_clear");
     }
     this.remember(text, answer);
     this.reply(answer);
+  }
+  private stayQuiet() {
+    this.answering = null;
+    this.send({ type: "partial", text: "" });
   }
 
   private remember(user: string, assistant: string) {
@@ -143,8 +204,11 @@ export class CallSession {
 
   private reply(text: string | null) {
     this.sendState();
+    this.answering = null;
     if (!text || !this.workout) return;
     this.interrupt();
+    this.said = text;
+    this.speakingUntil = Date.now() + 1500; // Until the first audio arrives and sets the real end.
     this.send({ type: "say", text });
     void this.play(text, this.turn.signal);
   }
@@ -173,6 +237,7 @@ export class CallSession {
   private dispose() {
     this.over = true;
     clearTimeout(this.limit);
+    clearTimeout(this.heldTimer);
     this.turn.abort();
     this.listener?.close();
   }

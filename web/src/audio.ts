@@ -20,7 +20,8 @@ export class CallAudio {
     this.player.connect(this.out.destination);
     // Echo cancellation stops Sakha from hearing and interrupting itself.
     this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      // Automatic gain would make a far-away voice as loud as the member, so it is off.
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 },
     });
     await this.mic.audioWorklet.addModule("/mic.js");
     const node = new AudioWorkletNode(this.mic, "mic");

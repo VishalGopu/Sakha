@@ -9,16 +9,21 @@ const URL_ = `http://localhost:${process.env.PORT ?? 3001}`, OUT = "tmp/call-che
 mkdirSync(OUT, { recursive: true });
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Builds a microphone recording: [start second, text] placed on silence. Returns when each line ends. */
-async function mic(name: string, lines: [number, string][], seconds: number) {
+/** Builds a microphone recording: [start second, text] placed on silence, or over a fan. Returns when each line ends. */
+async function mic(name: string, lines: [at: number, text: string, volume?: number][], seconds: number, fan = 0) {
   const pcm = Buffer.alloc(seconds * 48000), ends: number[] = [];
-  await Promise.all(lines.map(async ([at, text], i) => {
+  await Promise.all(lines.map(async ([at, text, volume = 1], i) => {
     const parts: Buffer[] = [];
     for await (const c of speak(text, "te-IN", new AbortController().signal)) parts.push(c);
     let voice = Buffer.concat(parts), last = voice.length - 2;
     while (last > 0 && Math.abs(voice.readInt16LE(last)) < 500) last -= 2; // ignore trailing silence
+    for (let b = 0; b + 1 < voice.length; b += 2) voice.writeInt16LE(Math.round(voice.readInt16LE(b) * volume), b);
     voice.copy(pcm, at * 48000); ends[i] = at + last / 48000;
   }));
+  for (let b = 0, hum = 0; fan && b < pcm.length; b += 2) {
+    hum = hum * 0.95 + (Math.random() * 2 - 1) * fan;
+    pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(pcm.readInt16LE(b) + hum))), b);
+  }
   const h = Buffer.alloc(44);
   h.write("RIFF"); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
   h.writeUInt32LE(24000, 24); h.writeUInt32LE(48000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
@@ -60,10 +65,12 @@ const expect = (ok: boolean, message: string) => (ok ? [] : [message]);
 const until = async (ok: () => boolean, ms: number) => { const end = Date.now() + ms; while (!ok() && Date.now() < end) await wait(50); return ok(); };
 const heard = (s: Seen[]) => s.filter((x) => x.m.type === "heard");
 
-const [talk, log, knee] = await Promise.all([
+const [talk, log, knee, room] = await Promise.all([
   mic("talk", [[5, "Squat చేస్తుంటే నా thigh muscle pain వస్తుంది."], [16, "మండుతున్నట్టు ఉంది, రెండు కాళ్ళలో."]], 60),
   mic("log", [[14, "ఇరవై కిలోలు, పది reps."], [24, "Sorry, చివరి set ఎనిమిది reps."]], 60),
   mic("knee", [[6, "నా మోకాలు నొప్పి వస్తోంది."]], 60),
+  // A fan all the time, someone calling a friend, a nod, talk nearby (first while Sakha speaks, then while it waits), a real question.
+  mic("room", [[3.5, "అన్నా!"], [5, "Okay."], [6.5, "రేపు సినిమాకి వెళ్దామా అని అడిగాడు."], [13.5, "హలో మామా, ఎక్కడున్నావ్, బయల్దేరావా?"], [21, "నా మడమలు పైకి లేస్తున్నాయి, ఏం చేయాలి?"]], 60, 300),
 ]);
 const phone = { width: 390, height: 844 };
 const results = await Promise.all([
@@ -71,10 +78,10 @@ const results = await Promise.all([
     await wait(1500); await page.screenshot({ path: `${OUT}/talk-1-greeting.png` });
     const both = await until(() => heard(seen).length >= 2 && seen.at(-1)!.m.type === "audio" && seen.findLastIndex((x) => x.m.type === "say") > seen.findLastIndex((x) => x.m.type === "heard"), 25_000);
     await page.screenshot({ path: `${OUT}/talk-2-advice.png` });
-    const first = heard(seen)[0], cut = seen.find((x, i) => x.m.type === "stop_audio" && seen.slice(0, i).some((y) => y.m.type === "partial"));
+    const first = heard(seen)[0], cut = seen.find((x, i) => x.m.type === "stop_audio" && seen.slice(0, i).some((y) => y.m.type === "audio"));
     for (const h of heard(seen)) { const a = seen.find((x) => x.at >= h.at && x.m.type === "audio"); if (a) console.log(`   reply audio ${a.at - h.at} ms after the transcript (add about 800 ms for Saaras to decide the turn is over)`); }
     const says = seen.flatMap((x) => (x.m.type === "say" ? [x.m.text] : []));
-    return [...expect(both, "did not hear both lines"), ...expect(!!cut && !!first && cut.at < first.at, "greeting was not interrupted by speech"),
+    return [...expect(both, "did not hear both lines"), ...expect(!!cut && !!first && first.at - cut.at > 300, "greeting was not interrupted by speech"),
       ...expect(says.some((t) => t.includes("కీళ్ళలో")), "did not ask what kind of pain"), ...expect(!!says.at(-1)?.includes("మామూలే"), "did not reassure after burning")];
   }),
   call("log", log.file, phone, async (page, seen, state) => {
@@ -93,6 +100,14 @@ const results = await Promise.all([
     const stopped = await until(() => state().stop === "trainer", 18_000); await wait(800);
     await page.screenshot({ path: `${OUT}/knee-1-stop.png` });
     return [...expect(stopped, "did not stop for knee pain"), ...expect(await page.getByRole("button", { name: /Start set/ }).count() === 0, "can still start a set")];
+  }),
+  call("room", room.file, phone, async (_page, seen) => {
+    const answered = await until(() => seen.some((x) => x.m.type === "heard" && x.m.text.includes("మడమ")) && seen.at(-1)!.m.type === "audio", 26_000);
+    const firstAudio = seen.findIndex((x) => x.m.type === "audio"), real = seen.findIndex((x) => x.m.type === "heard" && x.m.text.includes("మడమ"));
+    const early = seen.slice(firstAudio, real < 0 ? undefined : real).filter((x) => x.m.type === "stop_audio" || x.m.type === "say" || x.m.type === "heard");
+    // One stop right before the real question is that question being heard.
+    if (early.at(-1)?.m.type === "stop_audio" && real >= 0 && seen[real]!.at - early.at(-1)!.at < 3000) early.pop();
+    return [...expect(early.length === 0, `disturbed by small sounds: ${JSON.stringify(early.map((x) => x.m))}`), ...expect(answered, "did not answer the real question")];
   }),
   call("no-mic", null, { width: 320, height: 568 }, async (page, seen, state) => {
     await page.getByLabel("Type to Sakha").fill("my heels keep coming up"); await page.getByRole("button", { name: "Send" }).click();

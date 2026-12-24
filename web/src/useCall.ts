@@ -56,7 +56,7 @@ export function useCall() {
       const m = JSON.parse(data as string) as ServerMessage;
       switch (m.type) {
         case "state": latest.current = m.state; setState(m.state); setClockOffset(m.now - Date.now()); break;
-        case "partial": setPartial(m.text); break;
+        case "partial": setPartial(m.text); if (!m.text) setThinking(false); break;
         case "heard": setPartial(""); setLine({ who: "you", text: m.text }); break;
         case "thinking": setThinking(true); break;
         case "say": setThinking(false); setNotice(""); setLine({ who: "sakha", text: m.text }); break;

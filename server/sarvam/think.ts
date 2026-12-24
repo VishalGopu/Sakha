@@ -34,8 +34,9 @@ action:
 - repeat: wants the last thing said again.
 - wants_to_start: is ready to begin a set.
 - wants_to_end: wants to finish the call.
-- chat: greeting, thanks or small talk only.
-- unclear: none of these, or background speech.
+- chat: a greeting or thanks said to the app, such as "hello" or "thank you".
+- not_for_sakha: talk with a friend, a phone call, music, TV, or anything unrelated to this workout. The microphone also picks up people nearby. Examples: "shall we go to the movies tomorrow", "bro, where are you", "అన్నా, బస్ వచ్చిందా", "भाई, कल मिलते हैं".
+- unclear: seems meant for the app, but the meaning is not clear.
 
 reps: whole number, or -1 if not said. weight_kg: kilos, 0 only if they say bodyweight or no weight, or -1 if weight was not mentioned. Understand number words in every language.
 number_without_unit: true only if they said exactly one number, did not say reps, times, kilos or kg, and the app did not ask for just reps or just weight.
