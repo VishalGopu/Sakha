@@ -82,7 +82,7 @@ const results = await Promise.all([
     for (const h of heard(seen)) { const a = seen.find((x) => x.at >= h.at && x.m.type === "audio"); if (a) console.log(`   reply audio ${a.at - h.at} ms after the transcript (add about 800 ms for Saaras to decide the turn is over)`); }
     const says = seen.flatMap((x) => (x.m.type === "say" ? [x.m.text] : []));
     return [...expect(both, "did not hear both lines"), ...expect(!!cut && !!first && first.at - cut.at > 300, "greeting was not interrupted by speech"),
-      ...expect(says.some((t) => t.includes("కీళ్ళలో")), "did not ask what kind of pain"), ...expect(!!says.at(-1)?.includes("మామూలే"), "did not reassure after burning")];
+      ...expect(says.some((t) => t.includes("కీళ్ళలో")), "did not ask what kind of pain"), ...expect(!!says.at(-1)?.match(/మామూల|సాధారణ|సహజ/), "did not reassure after burning")];
   }),
   call("log", log.file, phone, async (page, seen, state) => {
     await page.getByRole("button", { name: "Start set 1" }).click(); await wait(6000);
@@ -111,7 +111,7 @@ const results = await Promise.all([
   }),
   call("no-mic", null, { width: 320, height: 568 }, async (page, seen, state) => {
     await page.getByLabel("Type to Sakha").fill("my heels keep coming up"); await page.getByRole("button", { name: "Send" }).click();
-    const ok = await until(() => seen.some((x) => x.m.type === "say" && x.m.text.includes("whole foot")), 8000);
+    const ok = await until(() => seen.some((x) => x.m.type === "say" && /foot|feet|heel/i.test(x.m.text) && x.m.text !== (seen.find((y) => y.m.type === "say")!.m as { text: string }).text), 8000);
     await page.getByRole("button", { name: "Start set 1" }).click(); await wait(1200); await page.getByRole("button", { name: "Set done" }).click();
     await page.getByLabel("Kilos").fill("12.5"); await page.getByLabel("Reps").fill("9"); await page.getByRole("button", { name: "Save" }).click();
     const saved = await until(() => state().sets[0]?.weightKg === 12.5, 4000); await wait(600);

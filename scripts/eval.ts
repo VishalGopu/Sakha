@@ -41,6 +41,9 @@ const cases: [Stage, string, Partial<Decision>][] = [
   ["fresh", "మళ్ళీ చెప్పు", { action: "repeat" }],
   ["fresh", "okay I'm ready", { action: "wants_to_start" }],
   ["fresh", "hello, how are you", { action: "chat" }],
+  ["saved", "ఇప్పటివరకు ఎంత చేశాను?", { action: "question", step: "none" }],
+  ["saved", "how many sets should I do?", { action: "question", step: "none" }],
+  ["saved", "मैंने अब तक कितने set किए?", { action: "question", step: "none" }],
   ["fresh", "thank you", { action: "chat" }],
   ["fresh", "రేపు సినిమాకి వెళ్దామా అని అడిగాడు", { action: "not_for_sakha" }],
   ["after_set", "హలో మామా, ఎక్కడున్నావ్, బయల్దేరావా?", { action: "not_for_sakha" }],
@@ -52,13 +55,14 @@ function at(stage: Stage) {
   const w = new Workout("en-IN", "squat");
   if (stage === "after_set" || stage === "saved") { w.startSet(); w.setDone(); }
   if (stage === "saved") w.logByHand(10, 20);
-  if (stage === "kind") w.apply({ action: "feeling", feeling: "thighs", sensation: "pain_kind_not_said", reps: -1, weight_kg: -1, number_without_unit: false, warning_sign: false, step: "none", chat_reply: "" });
+  if (stage === "kind") w.apply({ action: "feeling", feeling: "thighs", sensation: "pain_kind_not_said", reps: -1, weight_kg: -1, number_without_unit: false, warning_sign: false, step: "none" });
   return w;
 }
 const times: number[] = [];
 let failed = 0;
 const queue = [...cases];
-await Promise.all(Array.from({ length: 6 }, async () => {
+await Promise.all(Array.from({ length: 6 }, async (_, worker) => {
+  await new Promise((r) => setTimeout(r, worker * 1200));
   for (let c = queue.shift(); c; c = queue.shift()) {
     const [stage, text, want] = c, t = Date.now();
     try {
@@ -67,6 +71,8 @@ await Promise.all(Array.from({ length: 6 }, async () => {
       const falseStop = got.warning_sign && !text.includes("knee");
       if (wrong.length || falseStop) { failed++; console.log(`FAIL [${stage}] ${text}\n     want ${JSON.stringify(want)}\n     got  ${JSON.stringify(got)}`); }
     } catch (e) { failed++; console.log(`ERROR ${text}: ${(e as Error).message}`); }
+    // Sarvam allows a limited number of requests per minute.
+    await new Promise((r) => setTimeout(r, Math.max(0, 7000 - (Date.now() - t))));
   }
 }));
 times.sort((a, b) => a - b);

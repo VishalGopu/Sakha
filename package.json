@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:calls": "node --env-file=.env.local --import tsx scripts/call-check.ts",
+    "replies": "node --env-file=.env.local --import tsx scripts/replies.ts",
     "eval": "node --env-file=.env.local --import tsx scripts/eval.ts"
   },
   "dependencies": {

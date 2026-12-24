@@ -2,6 +2,7 @@ import { GUIDES } from "../../shared/guides.ts";
 import type { CallState, ExerciseId, Lang, SetLog } from "../../shared/protocol.ts";
 import type { Decision } from "./decision.ts";
 import { say, weightText, type PhraseId } from "./phrases.ts";
+import type { Freedom } from "./reply.ts";
 import { findWarning, type Warning } from "./safety.ts";
 
 const REST_SECONDS = 60;
@@ -14,6 +15,8 @@ export class Workout {
   private pending: { seconds: number | null; reps?: number; weightKg?: number } | null = null;
   /** What we asked last, so a short answer can be understood. */
   asked: "none" | "log" | "reps" | "weight" | "unit" | "feel" | "kind" = "none";
+  /** How freely the model may word the reply that apply() just returned. */
+  freedom: Freedom = "fixed";
   private feeling: { id: string; tries: number } | null = null;
   private triedFix = false;
 
@@ -84,6 +87,13 @@ export class Workout {
   }
 
   apply(d: Decision): string {
+    this.freedom = "reword";
+    const answer = this.answer(d);
+    if (this.state.stop) this.freedom = "fixed";
+    else if (this.asked === "kind") this.freedom = "before";
+    return answer;
+  }
+  private answer(d: Decision): string {
     if (this.state.stop) return this.p(this.state.stop === "emergency" ? "emergency" : "still_stopped");
     if (d.warning_sign) return this.stop("trainer");
     if (this.asked === "kind" && this.feeling) return this.answerKind(d);
@@ -100,13 +110,18 @@ export class Workout {
       case "feeling": return this.startFeeling(d);
       case "feels_good": this.asked = "none"; this.triedFix = false; return this.withLogReminder(this.p("good"));
       // Someone who names a problem needs help with it, even if it was phrased as a question.
-      case "question": if (d.feeling !== "none") return this.startFeeling(d); return this.explain(d.step) ?? this.p("dont_know");
+      case "question": if (d.feeling !== "none") return this.startFeeling(d); return this.explain(d.step) ?? this.open("dont_know");
       case "repeat": return this.explain(d.step) ?? this.explain(this.guide.steps[this.state.cue ?? 0]!.id)!;
       case "wants_to_start": return this.p(this.pending ? "ask_log" : "tap_start");
       case "wants_to_end": return this.p("tap_end");
-      case "chat": return d.chat_reply.trim().slice(0, 220) || this.p("not_clear");
-      default: return this.p("not_clear");
+      case "chat": return this.open("hello");
+      default: return this.open("not_clear");
     }
+  }
+
+  private open(id: PhraseId): string {
+    this.freedom = "open";
+    return this.p(id);
   }
 
   private log(d: Decision, reps?: number, weightKg?: number): string {

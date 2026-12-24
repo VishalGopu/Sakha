@@ -17,7 +17,6 @@ export function decisionSchema(exercise: ExerciseId) {
     sensation: z.enum(SENSATIONS),
     warning_sign: z.boolean(),
     step: z.enum(["none", ...g.steps.map((s) => s.id)]),
-    chat_reply: z.string(),
   });
 }
 export type Decision = z.infer<ReturnType<typeof decisionSchema>>;

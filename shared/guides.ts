@@ -1,5 +1,6 @@
 // Everything Sakha may say about technique lives here, so it can be read and checked by a trainer.
-// The language model picks an entry; it never writes technique advice itself.
+// The language model picks an entry and may reword it. Questions the guide does not cover get a general answer
+// from the model, checked by server/call/reply.ts.
 import type { ExerciseId, Lang } from "./protocol.ts";
 
 export type Text = Record<Lang, string>;

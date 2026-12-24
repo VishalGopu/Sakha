@@ -110,8 +110,8 @@ diagnose injuries or replace a trainer, and a trainer should review the guide be
 
 1. **The trainer's own words** come first, marked "Your trainer said".
 2. **General tips** come from lessons we have checked, marked "General tip". A trainer should review them before launch.
-3. **For anything else**, Sakha says it doesn't know and saves the question for the trainer. The model may shorten or
-   translate a tip, but it does not make up technique advice.
+3. **For other gym questions**, the model answers from general knowledge. Code blocks weight suggestions, supplements and
+   medicines, and sends those questions to the trainer. The model may reword checked answers, but never stop messages.
 
 If the trainer and a general tip disagree, Sakha uses the trainer's version.
 

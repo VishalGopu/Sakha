@@ -4,8 +4,11 @@ import { GUIDES } from "../../shared/guides.ts";
 import type { ServerMessage } from "../../shared/protocol.ts";
 import { Listener } from "../sarvam/listen.ts";
 import { speak } from "../sarvam/speak.ts";
-import { decide, type Turn } from "../sarvam/think.ts";
+import type { Turn } from "../sarvam/chat.ts";
+import { wordReply } from "../sarvam/talk.ts";
+import { decide } from "../sarvam/think.ts";
 import { isAboutWorkout, isEcho, isFiller, Loudness, whileBusy } from "./disturbance.ts";
+import { needsTrainer } from "./reply.ts";
 import { say } from "./phrases.ts";
 import { Workout } from "./workout.ts";
 
@@ -183,11 +186,19 @@ export class CallSession {
       if (action === "not_for_sakha" || (unlikely && (action === "unclear" || action === "chat"))) { this.stayQuiet(); return; }
       if (doubtful) this.send({ type: "heard", text });
       answer = w.apply(decision);
+      this.sendState();
+      // These words are dealt with now, so they must not be joined to whatever is said next.
+      this.answering = "";
+      if (!needsTrainer(text)) {
+        const checked = answer;
+        answer = await wordReply(w, this.history, text, checked, signal);
+        if (signal.aborted) { this.remember(text, checked); return; }
+      }
     } catch (e) {
       if (signal.aborted) return;
       console.warn(`think: ${(e as Error).message}`);
-      if (unlikely) return;
-      answer = say(w.lang, "not_clear");
+      if (doubtful) return;
+      answer = say(w.lang, "no_answer");
     }
     this.remember(text, answer);
     this.reply(answer);

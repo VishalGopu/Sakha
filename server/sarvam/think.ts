@@ -1,11 +1,8 @@
 import { GUIDES } from "../../shared/guides.ts";
 import { decisionSchema, groundNumbers, jsonSchema, type Decision } from "../call/decision.ts";
 import type { Workout } from "../call/workout.ts";
-import { apiKey, SARVAM_URL } from "./config.ts";
+import { chat, type Turn } from "./chat.ts";
 
-export interface Turn { role: "user" | "assistant"; content: string }
-
-const LANGUAGE = { "te-IN": "Telugu", "hi-IN": "Hindi", "en-IN": "simple English" };
 const ASKED = {
   none: "Nothing specific.",
   log: "How much weight and how many reps they did.",
@@ -30,7 +27,7 @@ action:
 - correct_set: fixes numbers already given ("sorry, eight", "change last set to six", "కాదు, ఆరు").
 - feeling: describes pain, ache, burning, tightness, balance or a form problem in their body. Any body complaint is "feeling", never "log_set" or "question", even if they also ask why.
 - feels_good: says the set was fine or better, or answers yes to "did that feel better".
-- question: asks how to do this exercise, or anything about training, weight, food or health.
+- question: asks how to do this exercise, how many sets or reps to do, what they have done so far ("how much did I do?", "ఎంత చేశాను?"), or anything about training, weight, food or health.
 - repeat: wants the last thing said again.
 - wants_to_start: is ready to begin a set.
 - wants_to_end: wants to finish the call.
@@ -49,25 +46,15 @@ sensation:
   none: no complaint.
 warning_sign: true for chest pain, trouble breathing, dizziness, numbness, sharp or sudden pain, or joint pain. False for tired or burning muscles.
 step: for a question or repeat, the guide step that answers it, or "none" if no step answers it.
-${g.steps.map((s) => `  ${s.id}: ${s.say["en-IN"]}`).join("\n")}
-chat_reply: only for action chat, one short friendly sentence in ${LANGUAGE[w.lang]} with no exercise or health advice. Otherwise an empty string.`;
+${g.steps.map((s) => `  ${s.id}: ${s.say["en-IN"]}`).join("\n")}`;
 }
 
 /** Sarvam 105B sorts one utterance into a checked decision. */
 export async function decide(w: Workout, history: Turn[], text: string, signal?: AbortSignal): Promise<Decision> {
-  const timeout = AbortSignal.timeout(8000);
-  const res = await fetch(`${SARVAM_URL}/v2/chat/completions`, {
-    method: "POST",
-    headers: { "api-subscription-key": apiKey(), "content-type": "application/json" },
-    body: JSON.stringify({
-      model: "sarvam-105b-conversations", temperature: 0, max_tokens: 400,
-      messages: [{ role: "system", content: instructions(w) }, ...history.slice(-6), { role: "user", content: text.replace(/\?/g, "") }],
-      response_format: { type: "json_schema", json_schema: { name: "decision", strict: true, schema: jsonSchema(w.state.exercise) } },
-    }),
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  if (!res.ok) throw new Error(`Sarvam 105B ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const decision = decisionSchema(w.state.exercise).parse(JSON.parse(body.choices?.[0]?.message?.content ?? ""));
+  const raw = await chat(
+    [{ role: "system", content: instructions(w) }, ...history.slice(-6), { role: "user", content: text.replace(/\?/g, "") }],
+    { temperature: 0, max_tokens: 400, response_format: { type: "json_schema", json_schema: { name: "decision", strict: true, schema: jsonSchema(w.state.exercise) } } },
+    8000, signal);
+  const decision = decisionSchema(w.state.exercise).parse(JSON.parse(raw));
   return groundNumbers(decision, text, w.asked);
 }

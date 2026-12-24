@@ -8,6 +8,7 @@ const PHRASES = {
   greet: p("Let's do the {exercise}. {setup} Tap Start set when you're ready, or ask me anything.",
     "{exercise} చేద్దాం. {setup} Ready అయితే Start set నొక్కండి. ఏదైనా అడగొచ్చు.",
     "चलिए {exercise} करते हैं। {setup} तैयार हों तो Start set दबाएँ। कुछ भी पूछ सकते हैं।"),
+  hello: p("I'm here. Tell me how it feels, or tap Start set.", "నేను ఇక్కడే ఉన్నాను. ఎలా అనిపిస్తుందో చెప్పండి, లేదా Start set నొక్కండి.", "मैं यहीं हूँ। बताइए कैसा लग रहा है, या Start set दबाइए।"),
   ask_log: p("Good. How much weight, and how many reps?", "బాగుంది. ఎంత బరువు, ఎన్ని reps చేశారు?", "बढ़िया। कितना वज़न और कितने reps किए?"),
   ask_reps: p("How many reps did you do?", "ఎన్ని reps చేశారు?", "कितने reps किए?"),
   ask_weight: p("How much weight? You can say bodyweight.", "ఎంత బరువు? బరువు లేకపోతే bodyweight అని చెప్పండి.", "कितना वज़न? बिना वज़न के किया तो bodyweight बोलें।"),
@@ -38,6 +39,7 @@ const PHRASES = {
   dont_know: p("I can't answer that safely. Please ask your trainer.", "దీనికి నేను ఖచ్చితంగా చెప్పలేను. మీ trainer ని అడగండి.", "यह मैं पक्का नहीं बता सकती। अपने trainer से पूछें।"),
   tap_start: p("Tap Start set when you're ready.", "Ready అయితే Start set నొక్కండి.", "तैयार हों तो Start set दबाएँ।"),
   tap_end: p("Tap End to finish the call.", "Call ముగించడానికి End నొక్కండి.", "Call ख़त्म करने के लिए End दबाएँ।"),
+  no_answer: p("I'm having trouble answering right now. Try again in a moment.", "ఇప్పుడు జవాబు చెప్పడంలో చిన్న ఇబ్బంది ఉంది. కొద్దిసేపటి తర్వాత మళ్ళీ చెప్పండి.", "अभी जवाब देने में दिक्कत हो रही है। थोड़ी देर में फिर से बोलिए।"),
   not_clear: p("Sorry, I didn't get that. Say it once more?", "సరిగ్గా వినిపించలేదు. మళ్ళీ చెప్తారా?", "ठीक से समझ नहीं आया। फिर से बोलेंगे?"),
 } satisfies Record<string, Row>;
 

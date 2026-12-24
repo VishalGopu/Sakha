@@ -5,7 +5,7 @@ import { groundNumbers } from "../server/call/decision.ts";
 import { Workout } from "../server/call/workout.ts";
 
 const d = (x: Partial<Decision>): Decision => ({
-  action: "unclear", reps: -1, weight_kg: -1, number_without_unit: false, feeling: "none", sensation: "none", warning_sign: false, step: "none", chat_reply: "", ...x,
+  action: "unclear", reps: -1, weight_kg: -1, number_without_unit: false, feeling: "none", sensation: "none", warning_sign: false, step: "none", ...x,
 });
 let time = 0, w: Workout;
 const doSet = (seconds = 30) => { w.startSet(); time += seconds * 1000; w.setDone(); };

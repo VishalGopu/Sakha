@@ -36,13 +36,16 @@ address, because browsers block the microphone on plain HTTP.
 |---|---|
 | `npm test` | Checks the workout and safety rules, without using credits |
 | `npm run eval` | Sends sample phrases to Sarvam 105B and checks how they are understood |
-| `npm run check:calls` | Makes four spoken calls in Chromium against a running server |
+| `npm run replies` | Prints three sample conversations with their reply times |
+| `npm run check:calls` | Makes five spoken calls in Chromium against a running server |
 | `npm run build` and `npm start` | Runs the built app at http://localhost:3001 |
 
 ## Safety
 
 Sakha cannot see the member and does not diagnose injuries. Rules in code look for warning signs before the AI replies,
-and technique advice comes only from [a fixed guide](shared/guides.ts). A trainer has not reviewed that guide yet.
+and the stop messages are fixed. Sarvam 105B words the other replies. Technique help is based on
+[a fixed guide](shared/guides.ts), which a trainer has not reviewed yet. General gym questions are answered by the model,
+with [checks](server/call/reply.ts) that block weight suggestions, supplements and medicines.
 
 See **[the roadmap](docs/ROADMAP.md)** for the features, tech stack and daily plan.
 
