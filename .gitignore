@@ -1,0 +1,57 @@
+# Secrets: never commit real keys. .env.example is the only env file in git.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+
+# Next.js and TypeScript
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Voice recordings can contain people's voices. Keep them local.
+/recordings/
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.webm
+# Short clips made for tests, recorded with permission, are allowed here.
+!/tests/fixtures/audio/*
+
+# Local databases and dumps
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+
+# Deployment
+.vercel/
+
+# Old notes and scratch files, kept on this machine only
+/tmp/
+
+# Logs and caches
+*.log
+.cache/
+
+# Editors, tools and operating systems
+.vscode/
+.idea/
+.claude/
+*.swp
+.DS_Store
+Thumbs.db
